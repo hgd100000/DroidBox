@@ -1,0 +1,193 @@
+<UserControl x:Class="DroidBox.Views.FlashView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DroidBox">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Flash Options Card -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource CardBgBrush}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="1"
+                Padding="12"
+                Margin="0,0,0,8">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Fastboot 整包配置" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock x:Name="DirSummaryText" Text="请选择镜像目录、已解包 ROM 或直接选择 ZIP / payload.bin 自动全量解包" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="选择 ZIP / payload 全解包..." Style="{StaticResource PrimaryButton}" Margin="0,0,4,0" Click="OpenZipOrPayload_Click" />
+                        <Button Content="选择镜像目录..." Style="{StaticResource TonalButton}" Margin="0,0,4,0" Click="SelectDir_Click" />
+                        <Button Content="全选" Style="{StaticResource TonalButton}" Margin="0,0,4,0" Click="SelectAll_Click" />
+                        <Button Content="取消全选" Style="{StaticResource TonalButton}" Click="UnselectAll_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Synced ROM Folder Selector -->
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="已解包 ROM：" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox Grid.Column="1"
+                              x:Name="RomFolderCombo"
+                              DisplayMemberPath="DisplayLabel"
+                              Padding="6,2"
+                              SelectionChanged="RomFolderCombo_SelectionChanged" />
+                    <Button Grid.Column="2" Content="刷新 ROM" Style="{StaticResource TonalButton}" Margin="6,0,0,0" Click="RefreshRomList_Click" />
+                </Grid>
+
+                <StackPanel>
+                    <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                            <TextBlock Text="刷入模式：" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,6,0" />
+                            <RadioButton x:Name="StandardModeRadio" Content="Bootloader + Fastbootd 标准" IsChecked="True" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <RadioButton x:Name="FastbootdOnlyRadio" Content="纯 Fastbootd 线刷" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                            <TextBlock Text="目标槽位：" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,6,0" />
+                            <ComboBox x:Name="SlotCombo" Width="150" SelectedIndex="0" Padding="6,2">
+                                <ComboBoxItem x:Name="CurrentSlotItem" Content="当前槽位" Tag="Current" />
+                                <ComboBoxItem Content="A 槽位 (救砖默认)" Tag="A" />
+                                <ComboBoxItem Content="B 槽位" Tag="B" />
+                                <ComboBoxItem Content="双槽位 (A+B)" Tag="Both" />
+                            </ComboBox>
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <WrapPanel Orientation="Horizontal">
+                        <CheckBox x:Name="DisableAvbCheck"
+                                  Content="关闭 AVB 校验 (?)"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,18,2"
+                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                  ToolTipService.InitialShowDelay="120"
+                                  ToolTipService.ShowDuration="15000"
+                                  ToolTip="刷入 vbmeta* 时附加 --disable-verity --disable-verification，用于关闭启动校验（Root / 修改系统分区后常见需求）。悬停可随时查看说明。" />
+
+                        <CheckBox x:Name="WipeDataCheck"
+                                  Content="清除数据 (?)"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,18,2"
+                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                  ToolTipService.InitialShowDelay="120"
+                                  ToolTipService.ShowDuration="15000"
+                                  ToolTip="勾选后使用 fastboot -w 格式化 userdata / metadata 并重建文件系统（会永久清空全部用户数据）；默认不勾选为保数据模式。" />
+
+                        <CheckBox x:Name="VerifyHashCheck"
+                                  Content="刷前校验哈希 (?)"
+                                  IsChecked="True"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,18,2"
+                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                  ToolTipService.InitialShowDelay="120"
+                                  ToolTipService.ShowDuration="15000"
+                                  ToolTip="刷入前比对镜像 SHA-256 与解包时写入的 hashes.json（来自 payload.bin 元数据）；自定义替换的镜像会自动跳过校验。" />
+
+                        <CheckBox x:Name="AutoRebootCheck"
+                                  Content="完成后自动重启 (?)"
+                                  IsChecked="True"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,0,2"
+                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                  ToolTipService.InitialShowDelay="120"
+                                  ToolTipService.ShowDuration="15000"
+                                  ToolTip="仅在整包刷入全部成功完成后自动重启至系统；若中途失败则停留在当前模式方便排查。" />
+                    </WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Image List (Checkbox Left + ... Override Right) -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource CardBgBrush}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="1"
+                Padding="6">
+            <ListView x:Name="ImageListView"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      Foreground="{DynamicResource TextPrimaryBrush}"
+                      ContextMenuOpening="ImageListView_ContextMenuOpening">
+                <ListView.ContextMenu>
+                    <ContextMenu x:Name="FlashContextMenu" />
+                </ListView.ContextMenu>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsIncomplete}" Value="True">
+                                <Setter Property="Foreground" Value="Gray" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="" Width="32"
+                                        local:FixedColumnBehavior.IsFixed="True"
+                                        HeaderContainerStyle="{StaticResource FixedGridViewColumnHeaderStyle}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="分区名" Width="150" DisplayMemberBinding="{Binding PartitionName}" />
+                        <GridViewColumn Header="类型 / 厂商" Width="85" DisplayMemberBinding="{Binding VendorTag}" />
+                        <GridViewColumn Header="状态" Width="85" DisplayMemberBinding="{Binding StatusText}" />
+                        <GridViewColumn Header="镜像路径" Width="430" DisplayMemberBinding="{Binding FilePath}" />
+                        <GridViewColumn Header="替换" Width="44"
+                                        local:FixedColumnBehavior.IsFixed="True"
+                                        HeaderContainerStyle="{StaticResource FixedGridViewColumnHeaderStyle}">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="..."
+                                            Width="28"
+                                            Height="20"
+                                            Padding="0"
+                                            FontSize="11"
+                                            ToolTip="选择本地镜像替换此分区"
+                                            Tag="{Binding PartitionName}"
+                                            Click="OverrideRow_Click" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Border>
+
+        <!-- Action Bar -->
+        <Grid Grid.Row="2" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="QueueSummaryText"
+                       Grid.Column="0"
+                       Text="保数据跳过：userdata / metadata / cache · 始终保护：persist / 基带(modemst/nv/efs) / 解锁状态 / reserve 等（悬停查看完整清单）"
+                       ToolTip="始终跳过（即使勾选清除数据也不覆盖）：&#x0a;• 校准/安全：persist、persistbak、frp、rescue、opconfig、devinfo、seccfg、rpmb、cdt、ddr、sec、secdata、sec1、gsort&#x0a;• 射频/IMEI：modemst1/2、fsg、fsc、ssd、nvdata、nvram、nvcfg、protect1/2、proinfo、otp、efs、efs_backup、cpefs、nv_protected、modem_userdata&#x0a;• 欧加真出厂保留：reserve1~5、oplusreserve1~5、oplusdycnvbk&#x0a;• 分区表：gpt、primary、backup&#x0a;&#x0a;仅保数据时跳过：userdata、metadata、cache（清除数据时通过 fastboot -w 处理）"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="清空替换" Style="{StaticResource TonalButton}" IsEnabled="{Binding CanOperateDevice}" Margin="0,0,6,0" Click="ClearOverrides_Click" />
+                <Button Content="开始完整线刷" Style="{StaticResource DangerButton}" IsEnabled="{Binding CanOperateDevice}" Click="StartFlash_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

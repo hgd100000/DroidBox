@@ -1,0 +1,135 @@
+<UserControl x:Class="DroidBox.Views.TerminalView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Stretch">
+    <Border Background="{DynamicResource CardBgBrush}"
+            BorderBrush="{DynamicResource BorderBrushSubtle}"
+            BorderThickness="1"
+            Padding="6">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Compact Terminal Toolbar -->
+            <Grid Grid.Row="0" Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="交互终端（点击黑屏直接输入 · 支持中文 IME / Tab 补全 / Ctrl+V 粘贴 / 拖入脚本）"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="WorkingDirText"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,1,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="粘贴" Style="{StaticResource TonalButton}" Margin="0,0,4,0" Click="Paste_Click" />
+                    <Button Content="复制全部" Style="{StaticResource TonalButton}" Margin="0,0,4,0" Click="CopyAll_Click" />
+                    <Button Content="清屏" Style="{StaticResource TonalButton}" Margin="0,0,4,0" Click="Clear_Click" />
+                    <Button Content="Ctrl+C" Style="{StaticResource DangerButton}" Margin="0,0,4,0" Click="CtrlC_Click" />
+                    <Button Content="重启终端" Style="{StaticResource PrimaryButton}" Click="Restart_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Output Screen + Seamless Invisible IME Capture Host (zero caret jump) -->
+            <Grid Grid.Row="1">
+                <TextBox x:Name="ImeHost"
+                         Opacity="0"
+                         Width="1"
+                         Height="1"
+                         HorizontalAlignment="Left"
+                         VerticalAlignment="Bottom"
+                         InputMethod.IsInputMethodEnabled="True"
+                         PreviewKeyDown="ImeHost_PreviewKeyDown"
+                         TextChanged="ImeHost_TextChanged" />
+
+                <TextBox x:Name="OutputBox"
+                         IsReadOnly="True"
+                         IsReadOnlyCaretVisible="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Disabled"
+                         FontFamily="Consolas, Microsoft YaHei Mono"
+                         FontSize="12.5"
+                         Background="{DynamicResource TerminalBgBrush}"
+                         Foreground="{DynamicResource TerminalFgBrush}"
+                         CaretBrush="{DynamicResource TerminalFgBrush}"
+                         BorderBrush="{DynamicResource BorderBrushSubtle}"
+                         BorderThickness="1"
+                         Padding="8"
+                         AllowDrop="True"
+                         Focusable="True"
+                         PreviewMouseLeftButtonUp="OutputBox_PreviewMouseLeftButtonUp"
+                         PreviewDragOver="OutputBox_PreviewDragOver"
+                         Drop="OutputBox_Drop"
+                         SizeChanged="OutputBox_SizeChanged" />
+
+                <!-- Read-only live log overlay during dangerous/flashing operations (keeps ConPTY buffer intact) -->
+                <Grid Visibility="{Binding IsFlashing, Converter={StaticResource BoolToVis}}"
+                      Background="{DynamicResource CardBgBrush}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            BorderBrush="{DynamicResource BorderBrushSubtle}"
+                            BorderThickness="1"
+                            Padding="8,5"
+                            Margin="0,0,0,6">
+                        <TextBlock Text="⚠ 当前有刷机 / 危险操作进行中，终端输入已暂停，避免并发占用 USB。以下为实时输出日志："
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontWeight="SemiBold"
+                                   FontSize="12" />
+                    </Border>
+                    <TextBox Grid.Row="1"
+                             Text="{Binding StatusOutput, Mode=OneWay}"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             FontFamily="Consolas, Microsoft YaHei Mono"
+                             FontSize="12"
+                             Background="{DynamicResource TerminalBgBrush}"
+                             Foreground="{DynamicResource TerminalFgBrush}"
+                             BorderBrush="{DynamicResource BorderBrushSubtle}"
+                             BorderThickness="1"
+                             Padding="8" />
+                    <Grid Grid.Row="2" Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar Grid.Column="0"
+                                     Height="14"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="{Binding ProgressPercent, Mode=OneWay}"
+                                     IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,8,0" />
+                        <Button Grid.Column="1"
+                                Content="{Binding CancelButtonText}"
+                                Style="{StaticResource DangerButton}"
+                                Padding="10,2"
+                                MinHeight="22"
+                                MinWidth="112"
+                                FontSize="11.5"
+                                Command="{Binding CancelTaskCommand}" />
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

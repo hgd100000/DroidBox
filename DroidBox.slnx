@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DroidBox.Core/DroidBox.Core.csproj" />
+  <Project Path="DroidBox/DroidBox.csproj" />
+</Solution>

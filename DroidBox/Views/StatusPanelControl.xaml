@@ -1,0 +1,103 @@
+<UserControl x:Class="DroidBox.Views.StatusPanelControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <GroupBox Header="状态与命令输出"
+              BorderBrush="{DynamicResource BorderBrushSubtle}"
+              Foreground="{DynamicResource TextPrimaryBrush}"
+              Padding="6">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="{Binding ActiveCommandText}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+
+                <Button Grid.Column="1"
+                        Content="导出日志"
+                        Style="{StaticResource TonalButton}"
+                        Margin="6,0,0,0"
+                        Padding="8,2"
+                        MinHeight="22"
+                        FontSize="11.5"
+                        Click="ExportLog_Click" />
+
+                <Button Grid.Column="2"
+                        Content="复制"
+                        Style="{StaticResource TonalButton}"
+                        Margin="4,0,0,0"
+                        Padding="8,2"
+                        MinHeight="22"
+                        FontSize="11.5"
+                        Command="{Binding CopyStatusOutputCommand}" />
+
+                <Button Grid.Column="3"
+                        Content="清空"
+                        Style="{StaticResource TonalButton}"
+                        Margin="4,0,0,0"
+                        Padding="8,2"
+                        MinHeight="22"
+                        FontSize="11.5"
+                        Command="{Binding ClearStatusOutputCommand}" />
+            </Grid>
+
+            <RichTextBox Grid.Row="1"
+                         x:Name="LogRichBox"
+                         IsReadOnly="True"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Disabled"
+                         FontFamily="Consolas, Microsoft YaHei Mono"
+                         FontSize="12"
+                         Background="{DynamicResource TerminalBgBrush}"
+                         Foreground="{DynamicResource TerminalFgBrush}"
+                         BorderBrush="{DynamicResource BorderBrushSubtle}"
+                         BorderThickness="1"
+                         Padding="6">
+                <RichTextBox.Resources>
+                    <Style TargetType="{x:Type Paragraph}">
+                        <Setter Property="Margin" Value="0" />
+                    </Style>
+                </RichTextBox.Resources>
+            </RichTextBox>
+
+            <Grid Grid.Row="2" Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ProgressBar Grid.Column="0"
+                             Height="14"
+                             Minimum="0"
+                             Maximum="100"
+                             Value="{Binding ProgressPercent, Mode=OneWay}"
+                             IsIndeterminate="{Binding IsProgressIndeterminate}"
+                             VerticalAlignment="Center"
+                             Margin="0,0,8,0" />
+
+                <Button Grid.Column="1"
+                        Content="{Binding CancelButtonText}"
+                        Style="{StaticResource DangerButton}"
+                        Padding="10,2"
+                        MinHeight="22"
+                        MinWidth="112"
+                        FontSize="11.5"
+                        Command="{Binding CancelTaskCommand}" />
+            </Grid>
+        </Grid>
+    </GroupBox>
+</UserControl>

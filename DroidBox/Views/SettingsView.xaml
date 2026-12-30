@@ -1,0 +1,180 @@
+<UserControl x:Class="DroidBox.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:DroidBox.Core;assembly=DroidBox.Core">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,4,12">
+            <!-- About & Disclaimer Card (Top) -->
+            <Border Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="18"
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0"
+                                Width="52"
+                                Height="52"
+                                CornerRadius="26"
+                                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                BorderThickness="1"
+                                Margin="0,0,12,0"
+                                ClipToBounds="True">
+                            <Image Source="pack://application:,,,/author_avatar.png"
+                                   Stretch="UniformToFill"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="卓盒 (DroidBox)"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding AppVersion, StringFormat=版本 v{0} · Windows 便携版}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,2" />
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}">
+                                <Run Text="作者：蓬莱ニート (@hgd100000) · " />
+                                <Hyperlink NavigateUri="https://github.com/hgd100000" RequestNavigate="AuthorLink_RequestNavigate">
+                                    <Run Text="github.com/hgd100000" />
+                                </Hyperlink>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Background="{DynamicResource AccentSoftBrush}"
+                            BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="1"
+                            Padding="10,8"
+                            Margin="0,0,0,8">
+                        <TextBlock Text="防倒卖声明：本软件完全免费，严禁任何形式的倒卖、付费代发或捆绑分发。如你通过付费渠道购得本软件，请立即退款并举报。"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Border>
+
+                    <TextBlock Text="免责声明：刷机、解锁 Bootloader、调整分区及 Root 操作均存在变砖、失去保修或数据永久丢失的风险。本工具仅作为 adb / fastboot 命令的图形化辅助封装，操作前请务必自行核对机型与镜像并备份重要数据。因使用本工具导致的任何设备损坏或数据丢失，作者不承担任何责任。"
+                               TextWrapping="Wrap"
+                               FontSize="11.5"
+                               LineHeight="18"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Theme Card -->
+            <Border Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="18"
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="外观主题"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="支持跟随系统、浅色与深色模式。"
+                               FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,4,0,12" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="跟随系统" Style="{StaticResource TonalButton}" Margin="0,0,8,0" Click="Theme_Click" Tag="System" />
+                        <Button Content="浅色" Style="{StaticResource TonalButton}" Margin="0,0,8,0" Click="Theme_Click" Tag="Light" />
+                        <Button Content="深色" Style="{StaticResource TonalButton}" Click="Theme_Click" Tag="Dark" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Platform Tools Card -->
+            <Border Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="18"
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Platform Tools 工具链"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="自动扫描 CustomPlatformTools\ 下的子文件夹供快速切换（如 Lenovoplatformtools），也可用「选择文件夹...」指定任意外部路径。"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,10" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding PlatformToolOptions}"
+                                  SelectedItem="{Binding SelectedToolOption, Mode=TwoWay}"
+                                  DisplayMemberPath="DisplayName"
+                                  Padding="6,3" />
+                        <Button Grid.Column="1" Content="刷新列表" Style="{StaticResource TonalButton}" Margin="6,0,0,0" Command="{Binding RefreshToolFoldersCommand}" />
+                        <Button Grid.Column="2" Content="选择文件夹..." Style="{StaticResource PrimaryButton}" Margin="6,0,0,0" Click="BrowseCustomTools_Click" />
+                    </Grid>
+                    <TextBlock Text="当前生效目录：" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Text="{Binding ActivePlatformToolsDir, Mode=OneWay}"
+                             IsReadOnly="True"
+                             Margin="0,4,0,0"
+                             Padding="8,6"
+                             Background="{DynamicResource SurfaceAltBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             BorderBrush="{DynamicResource BorderBrushSubtle}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Behavior & Temp Card -->
+            <Border Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="18"
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="便携与退出设置"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               Margin="0,0,0,10" />
+                    <CheckBox Content="退出时自动结束 adb 进程 (adb kill-server)"
+                              IsChecked="{Binding KillAdbOnExit}"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Margin="0,0,0,8" />
+                    <CheckBox Content="退出时自动清空 image 临时目录（ROM 解包产物等）"
+                              IsChecked="{Binding AutoClearTempOnExit}"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Margin="0,0,0,8" />
+                    <CheckBox Content="全量解包完成后自动删除临时 payload.bin（节省约一半磁盘空间）"
+                              IsChecked="{Binding DeletePayloadAfterExtract}"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Margin="0,0,0,8" />
+                    <CheckBox Content="记忆主窗口大小与状态输出面板高度"
+                              IsChecked="{Binding RememberWindowSize}"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Margin="0,0,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="临时目录占用" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding TempStatsText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="立即清空" Style="{StaticResource TonalButton}" Command="{Binding ClearTempCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

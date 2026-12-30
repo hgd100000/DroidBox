@@ -1,0 +1,199 @@
+<UserControl x:Class="DroidBox.Views.AppsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DroidBox"
+             AllowDrop="True"
+             PreviewDragOver="AppsView_PreviewDragOver"
+             Drop="AppsView_Drop">
+    <UserControl.Resources>
+        <Style x:Key="AppRowStyle" TargetType="ListViewItem">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource CardBgBrush}"
+            BorderBrush="{DynamicResource BorderBrushSubtle}"
+            BorderThickness="1"
+            Padding="10">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Bar -->
+            <Grid Grid.Row="0" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="搜索：" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,6,0" />
+                <TextBox Grid.Column="1" x:Name="SearchBox" Padding="6,2" TextChanged="SearchBox_TextChanged" />
+                <ComboBox Grid.Column="2" x:Name="StatusFilterCombo" Width="105" SelectedIndex="0" Margin="6,0,0,0" Padding="5,2" SelectionChanged="StatusFilterCombo_SelectionChanged">
+                    <ComboBoxItem Content="全部状态" />
+                    <ComboBoxItem Content="正常" />
+                    <ComboBoxItem Content="已冻结" />
+                    <ComboBoxItem Content="已卸载(user0)" />
+                    <ComboBoxItem Content="已更新系统" />
+                </ComboBox>
+                <TextBlock Grid.Column="3" x:Name="AppsSummaryText" Text="切换到本页时按需抓取（支持直接拖入 .apk / .apks 安装）" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="4" Orientation="Horizontal">
+                    <CheckBox x:Name="DefaultUseSuInstallCheck"
+                              Content="Root (su) 模式"
+                              IsChecked="True"
+                              VerticalAlignment="Center"
+                              Margin="0,0,10,0"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              ToolTip="勾选后安装、卸载系统应用、冻结、解冻、重装均优先使用 su；失败时自动回退为普通 adb" />
+                    <Button Content="安装 APK / APKS..." Style="{StaticResource PrimaryButton}" Margin="0,0,4,0" Click="InstallApk_Click" />
+                    <Button Content="刷新列表" Style="{StaticResource TonalButton}" Click="Refresh_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Separate User / System Tabs (only refreshes active tab) -->
+            <TabControl Grid.Row="1"
+                        x:Name="AppsTabControl"
+                        Background="{DynamicResource AppBgBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        SelectionChanged="AppsTabControl_SelectionChanged">
+                <TabItem Header="用户应用">
+                    <ListView x:Name="UserAppsList"
+                              SelectionMode="Extended"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              ItemContainerStyle="{StaticResource AppRowStyle}"
+                              SelectionChanged="AppsList_SelectionChanged"
+                              PreviewMouseLeftButtonDown="AppsList_PreviewMouseLeftButtonDown"
+                              ContextMenuOpening="AppsList_ContextMenuOpening">
+                        <ListView.ContextMenu>
+                            <ContextMenu />
+                        </ListView.ContextMenu>
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="" Width="32"
+                                                local:FixedColumnBehavior.IsFixed="True"
+                                                HeaderContainerStyle="{StaticResource FixedGridViewColumnHeaderStyle}">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      Click="RowCheckBox_Click" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="" Width="36"
+                                                local:FixedColumnBehavior.IsFixed="True"
+                                                HeaderContainerStyle="{StaticResource FixedGridViewColumnHeaderStyle}">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Image Source="{Binding IconImage}"
+                                                   Width="24"
+                                                   Height="24"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="应用名称" Width="160" DisplayMemberBinding="{Binding AppName}" />
+                                <GridViewColumn Header="包名" Width="320" DisplayMemberBinding="{Binding PackageName}" />
+                                <GridViewColumn Header="状态" Width="130" DisplayMemberBinding="{Binding StatusBadge}" />
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </TabItem>
+
+                <TabItem Header="系统应用">
+                    <ListView x:Name="SystemAppsList"
+                              SelectionMode="Extended"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              ItemContainerStyle="{StaticResource AppRowStyle}"
+                              SelectionChanged="AppsList_SelectionChanged"
+                              PreviewMouseLeftButtonDown="AppsList_PreviewMouseLeftButtonDown"
+                              ContextMenuOpening="AppsList_ContextMenuOpening">
+                        <ListView.ContextMenu>
+                            <ContextMenu />
+                        </ListView.ContextMenu>
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="" Width="32"
+                                                local:FixedColumnBehavior.IsFixed="True"
+                                                HeaderContainerStyle="{StaticResource FixedGridViewColumnHeaderStyle}">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      Click="RowCheckBox_Click" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="" Width="36"
+                                                local:FixedColumnBehavior.IsFixed="True"
+                                                HeaderContainerStyle="{StaticResource FixedGridViewColumnHeaderStyle}">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Image Source="{Binding IconImage}"
+                                                   Width="24"
+                                                   Height="24"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="应用名称" Width="160" DisplayMemberBinding="{Binding AppName}" />
+                                <GridViewColumn Header="包名" Width="310" DisplayMemberBinding="{Binding PackageName}" />
+                                <GridViewColumn Header="状态 / 标记" Width="160" DisplayMemberBinding="{Binding StatusBadge}" />
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </TabItem>
+            </TabControl>
+
+            <!-- Bottom Row: Read Foreground + Auto Foreground + Target Package + Action Buttons -->
+            <Grid Grid.Row="2" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="读取前台" Style="{StaticResource TonalButton}" Margin="0,0,8,0" Click="ReadForeground_Click" ToolTip="读取当前手机前台 Activity 并填入包名" />
+                    <CheckBox x:Name="AutoFgCheck"
+                              Content="自动识别前台"
+                              VerticalAlignment="Center"
+                              Margin="0,0,10,0"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Click="AutoFgCheck_Click" />
+                    <TextBlock Text="目标包名：" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,4,0" x:Name="TargetPkgLabel" />
+                    <TextBox x:Name="TargetPackageBox" Width="200" Padding="5,2" TextChanged="TargetPackageBox_TextChanged" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="1" x:Name="ForegroundActivityText" VerticalAlignment="Center" Margin="8,0" FontSize="11" Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="LaunchBtn" Content="启动" Style="{StaticResource PrimaryButton}" IsEnabled="False" Margin="0,0,4,0" Click="Launch_Click" />
+                    <Button x:Name="ForceStopBtn" Content="强行停止" Style="{StaticResource TonalButton}" IsEnabled="False" Margin="0,0,4,0" Click="ForceStop_Click" />
+                    <Button x:Name="FreezeBtn" Content="冻结" Style="{StaticResource TonalButton}" IsEnabled="False" Margin="0,0,4,0" Click="Freeze_Click" />
+                    <Button x:Name="UnfreezeBtn" Content="解冻" Style="{StaticResource TonalButton}" IsEnabled="False" Margin="0,0,4,0" Click="Unfreeze_Click" />
+                    <Button x:Name="UninstallUpdateBtn" Content="卸载更新" Style="{StaticResource TonalButton}" IsEnabled="False" Margin="0,0,4,0" Click="UninstallUpdate_Click" ToolTip="仅对「已更新系统」应用有效，回退到出厂预装版本" />
+                    <Button x:Name="ExportApkBtn" Content="导出 APK" Style="{StaticResource TonalButton}" IsEnabled="False" Margin="0,0,4,0" Click="ExportApk_Click" ToolTip="导出选中应用的安装包到本地（支持 split APK）" />
+                    <Button x:Name="UninstallBtn" Content="卸载" Style="{StaticResource DangerButton}" IsEnabled="False" Margin="0,0,4,0" Click="Uninstall_Click" />
+                    <Button x:Name="ReinstallBtn" Content="重新安装" Style="{StaticResource TonalButton}" IsEnabled="False" Click="Reinstall_Click" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>
